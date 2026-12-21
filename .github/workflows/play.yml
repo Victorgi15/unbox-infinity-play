@@ -1,0 +1,57 @@
+name: Publish Unbox Infinity
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Web release tag (web-X.Y.Z.N)
+        required: true
+        type: string
+      digest:
+        description: SHA-256 of Unbox-Infinity-web.zip
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Verify the selected public release
+        env:
+          TAG: ${{ inputs.version }}
+          SHA: ${{ inputs.digest }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^web-[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$SHA" =~ ^[0-9a-f]{64}$ ]]
+          curl --proto '=https' --proto-redir '=https' --fail --location --retry 4 \
+            -o play.zip "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/Unbox-Infinity-web.zip"
+          echo "$SHA  play.zip" | sha256sum --check
+          mkdir game
+          unzip -p play.zip index.html > game/index.html
+          test -s game/index.html
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: game
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy game
+        id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
