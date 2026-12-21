@@ -23,7 +23,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Verify the selected public release
+      - name: Verify both editions and keep the original two-player page intact
         env:
           TAG: ${{ inputs.version }}
           SHA: ${{ inputs.digest }}
@@ -35,9 +35,14 @@ jobs:
           curl --proto '=https' --proto-redir '=https' --fail --location --retry 4 \
             -o play.zip "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/Unbox-Infinity-web.zip"
           echo "$SHA  play.zip" | sha256sum --check
-          mkdir game
-          unzip -p play.zip index.html > game/index.html
-          test -s game/index.html
+          curl --proto '=https' --proto-redir '=https' --fail --location --retry 4 \
+            -o original.zip "https://github.com/$GITHUB_REPOSITORY/releases/download/web-0.48.1.1/Unbox-Infinity-web.zip"
+          echo "7714bbda65fbd1b81be269c5ed420b0be096db10fad3bbea336b2b345c503b07  original.zip" | sha256sum --check
+          mkdir -p game/4
+          unzip -p original.zip index.html > game/index.html
+          echo "60a834e71969ecf6a40b552bf586c229ee434f7d90a1683df41b244334431959  game/index.html" | sha256sum --check
+          unzip -p play.zip index.html > game/4/index.html
+          test -s game/4/index.html
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: game
