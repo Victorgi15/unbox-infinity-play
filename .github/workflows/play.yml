@@ -23,7 +23,7 @@ jobs:
     permissions:
       contents: read
     steps:
-      - name: Verify both editions and keep the original two-player page intact
+      - name: Verify the current game and both previous editions
         env:
           TAG: ${{ inputs.version }}
           SHA: ${{ inputs.digest }}
@@ -38,11 +38,16 @@ jobs:
           curl --proto '=https' --proto-redir '=https' --fail --location --retry 4 \
             -o original.zip "https://github.com/$GITHUB_REPOSITORY/releases/download/web-0.48.1.1/Unbox-Infinity-web.zip"
           echo "7714bbda65fbd1b81be269c5ed420b0be096db10fad3bbea336b2b345c503b07  original.zip" | sha256sum --check
-          mkdir -p game/4
+          curl --proto '=https' --proto-redir '=https' --fail --location --retry 4 \
+            -o four.zip "https://github.com/$GITHUB_REPOSITORY/releases/download/web-0.49.0.1/Unbox-Infinity-web.zip"
+          echo "6258dda01c9ac9e7a13c7feaa48654e5fa0231d7786b97c35a270626f3344b64  four.zip" | sha256sum --check
+          mkdir -p game/4 game/rebox
           unzip -p original.zip index.html > game/index.html
           echo "60a834e71969ecf6a40b552bf586c229ee434f7d90a1683df41b244334431959  game/index.html" | sha256sum --check
-          unzip -p play.zip index.html > game/4/index.html
-          test -s game/4/index.html
+          unzip -p four.zip index.html > game/4/index.html
+          echo "fe3f2843bbbe1acb49d8ad539d7abd126dcdf8ffb51b9b4c7a2442444acc706e  game/4/index.html" | sha256sum --check
+          unzip -p play.zip index.html > game/rebox/index.html
+          test -s game/rebox/index.html
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: game
